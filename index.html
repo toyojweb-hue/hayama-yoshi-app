@@ -13,9 +13,9 @@
 <meta name="theme-color" content="#FFD23F">
 <script>
   // ?stay=1 がなければ、すぐアプリへ移る（ホーム画面のアイコンから開いたとき）
-  var APP_URL = "https://script.google.com/macros/s/AKfycby6hdEafOwdQkd8hO-8XmUUmmrPp84zC8PfqcytTvrW5HagzYtegwoAfRL_lMwyYngBHw/exec";
+  // pwa1：アプリの画面は同じサイトの app/ にある
   var STAY = /[?&]stay=1(&|$)/.test(location.search);
-  if (!STAY) location.replace(APP_URL);
+  if (!STAY) location.replace('app/');
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
@@ -50,16 +50,18 @@
 <body>
   <img class="icon" src="icon-512.png?v=14ed49c8" width="160" height="160" alt="日報ヨシ！のアイコン">
   <h1>日報ヨシ！</h1>
-  <a class="open" id="open" href="https://script.google.com/macros/s/AKfycby6hdEafOwdQkd8hO-8XmUUmmrPp84zC8PfqcytTvrW5HagzYtegwoAfRL_lMwyYngBHw/exec">アプリを開く</a>
+  <a class="open" id="open" href="app/">アプリを開く</a>
   <p class="moving" id="moving">アプリを開いています…</p>
 
   <section class="howto" id="howto" hidden>
     <h2>ホーム画面に追加する方法</h2>
     <ol>
-      <li><b>iPhone</b>：Safari の下の<b>共有ボタン</b>（□に↑）→<b>「ホーム画面に追加」</b>→「追加」</li>
-      <li><b>Android</b>：Chrome の右上の<b>「︙」</b>→<b>「ホーム画面に追加」</b>→「追加」</li>
+      <li>上の<b>「アプリを開く」</b>を押す</li>
+      <li><b>アプリを開いた画面</b>（合言葉や撮る画面）で、
+        <b>iPhone</b>：Safari の下の<b>共有ボタン</b>（□に↑）→<b>「ホーム画面に追加」</b>→「追加」／
+        <b>Android</b>：Chrome の右上の<b>「︙」</b>→<b>「ホーム画面に追加」</b>→「追加」</li>
     </ol>
-    <p class="note">このページで追加すると、黄色の「ヨシ！」のアイコンになります。追加したアイコンを開いて「アプリを開く」を押すと、アプリ（合言葉の画面）に入れます。</p>
+    <p class="note">アプリの画面で追加すると、黄色の「日報ヨシ！」のアイコンになり、ホーム画面から開くと全画面のアプリになります（上にGoogleの注意書きも出ません）。ホーム画面から開いたら、最初の1回だけ合言葉を入れてください。</p>
     <p class="note">LINE などのアプリの中で開いたときは、Safari か Chrome で開き直してから追加してください。</p>
   </section>
 
