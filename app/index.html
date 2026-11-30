@@ -25,6 +25,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--cream); color: var(--navy); }
   body {
+    position: relative;
     font: 18px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
     padding: env(safe-area-inset-top) 16px calc(96px + env(safe-area-inset-bottom));
     max-width: 760px; margin: 0 auto; -webkit-text-size-adjust: 100%;
@@ -127,21 +128,30 @@
   .log .detail { font-size: 15px; opacity: .85; }
   .stack > * + * { margin-top: 12px; }
 
-  /* 合言葉 */
-  body.locked .tabs, body.locked .panel:not(#panel-pin) { display: none; }
-  #panel-pin { max-width: 420px; margin: 8px auto 0; }
-  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0 8px; }
-  .pin-dot { width: 52px; height: 64px; border: var(--line); border-radius: 14px; background: var(--white); box-shadow: var(--shadow);
-    font-family: var(--round); font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-  .pin-dot.on { background: var(--yellow); }
-  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
-  .key { min-height: 68px; font-family: var(--round); font-size: 30px; font-weight: 800; color: var(--navy); background: var(--white);
-    border: var(--line); border-radius: 18px; box-shadow: var(--shadow); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .key:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--navy); }
-  .key.fn { font-size: 20px; }
-  .key.go { background: var(--orange); }
-  .key:disabled { opacity: .5; }
-  .pin-help { font-size: 15px; text-align: center; opacity: .85; margin-top: 18px; }
+  /* ログイン・パスワード */
+  body.locked .tabs, body.locked .panel:not(.auth-panel), body.locked .gear { display: none; }
+  .auth-panel { max-width: 440px; margin: 8px auto 0; }
+  .auth-form { display: grid; gap: 14px; margin-top: 8px; }
+  .auth-field { display: grid; gap: 6px; font-family: var(--round); font-size: 20px; font-weight: 800; }
+  .auth-field input {
+    width: 100%; min-height: 60px; padding: 10px 14px; font: inherit; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 22px; font-weight: 700; color: var(--navy); background: var(--white); border: var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .auth-field input::placeholder { color: var(--gray); font-weight: 500; }
+  .pw-wrap { position: relative; display: block; }
+  .pw-wrap input { padding-right: 68px; }
+  .eye { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 52px; height: 48px; border: 0; background: transparent; cursor: pointer; border-radius: 10px; }
+  .eye svg { width: 30px; height: 30px; fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .eye[aria-pressed="true"] .eye-slash { display: none; }
+  .auth-help { font-size: 15px; text-align: center; opacity: .85; margin-top: 18px; line-height: 1.7; }
+  .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 17px; font-weight: 700; }
+  .rules li::before { content: "・"; display: inline-block; width: 1.4em; text-align: center; }
+  .rules li.ok { color: #1B7A6F; }
+  .rules li.ok::before { content: "✓"; }
+  .gear { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 16px; width: 52px; height: 52px; font-size: 26px; line-height: 1;
+    color: var(--navy); background: var(--white); border: var(--line); border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
+  .settings-name { font-family: var(--round); font-size: 22px; font-weight: 800; margin: 4px 0 12px; }
+  .row-btns { display: grid; gap: 12px; margin-top: 16px; }
 
   /* まとめ */
   .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -192,21 +202,79 @@
 </head>
 <body>
   <h1><span class="mark">日報ヨシ！</span></h1>
+  <button type="button" class="gear" id="gear" aria-label="設定（名前・パスワードを変える・ログアウト）" hidden>⚙</button>
   <p class="sub" id="today"></p>
 
   <!-- 撮る -->
-  <!-- 合言葉（初めて開いたとき・合言葉が変わったとき） -->
-  <section class="panel" id="panel-pin" aria-labelledby="pin-title" hidden>
-    <h2 id="pin-title">合言葉（4けた）を入れてください</h2>
-    <div class="pin-dots" id="pin-dots" aria-live="polite" aria-label="入れた数字"></div>
-    <div class="msg ng" id="pin-msg" role="alert"></div>
-    <div class="keypad" role="group" aria-label="数字">
-      <button type="button" class="key" data-key="1">1</button><button type="button" class="key" data-key="2">2</button><button type="button" class="key" data-key="3">3</button>
-      <button type="button" class="key" data-key="4">4</button><button type="button" class="key" data-key="5">5</button><button type="button" class="key" data-key="6">6</button>
-      <button type="button" class="key" data-key="7">7</button><button type="button" class="key" data-key="8">8</button><button type="button" class="key" data-key="9">9</button>
-      <button type="button" class="key fn" id="pin-back" aria-label="1つ消す">消す</button><button type="button" class="key" data-key="0">0</button><button type="button" class="key go" id="pin-go" disabled>ヨシ！</button>
+  <!-- ログイン（初めて開いたとき・ログインが切れたとき） -->
+  <section class="panel auth-panel" id="panel-login" aria-labelledby="login-title" hidden>
+    <h2 id="login-title">ログイン</h2>
+    <form class="auth-form" id="login-form" novalidate>
+      <label class="auth-field">名前
+        <input id="login-id" name="username" type="text" autocomplete="username" placeholder="例：早間" maxlength="20" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </label>
+      <label class="auth-field">パスワード
+        <span class="pw-wrap"><input id="login-pw" name="password" type="password" autocomplete="current-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="login-pw" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <div class="msg ng" id="login-msg" role="alert"></div>
+      <button class="big-btn orange" id="login-go" type="submit">ヨシ！</button>
+    </form>
+    <p class="auth-help" id="login-help">はじめての人は、管理する人からもらった仮パスワードで入ってください。<br>パスワードを忘れたら、管理する人に連絡してください。</p>
+  </section>
+
+  <!-- 仮パスワードで入ったあと：自分のパスワードを決める（決めないと先へ進めない） -->
+  <section class="panel auth-panel" id="panel-setpw" aria-labelledby="setpw-title" hidden>
+    <h2 id="setpw-title">自分のパスワードを決めましょう</h2>
+    <p class="sub">仮パスワードのままでは使えません。これから使うパスワードを決めてください。</p>
+    <form class="auth-form" id="setpw-form" novalidate>
+      <input type="text" id="setpw-user" name="username" autocomplete="username" hidden>
+      <label class="auth-field">新しいパスワード
+        <span class="pw-wrap"><input id="setpw-new" type="password" autocomplete="new-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="setpw-new" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <label class="auth-field">もう一度
+        <span class="pw-wrap"><input id="setpw-again" type="password" autocomplete="new-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="setpw-again" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <ul class="rules" id="setpw-rules" aria-live="polite">
+        <li data-rule="len">6文字以上</li>
+        <li data-rule="alpha">英字（a〜z）が入っている</li>
+        <li data-rule="digit">数字（0〜9）が入っている</li>
+        <li data-rule="same">2回とも同じ</li>
+      </ul>
+      <div class="msg ng" id="setpw-msg" role="alert"></div>
+      <button class="big-btn orange" id="setpw-go" type="submit" disabled>決める</button>
+    </form>
+  </section>
+
+  <!-- ⚙ 設定：名前・パスワードを変える・ログアウト -->
+  <section class="panel auth-panel" id="panel-settings" aria-labelledby="settings-title" hidden>
+    <h2 id="settings-title">設定</h2>
+    <p class="settings-name" id="settings-name"></p>
+    <form class="auth-form" id="chpw-form" novalidate>
+      <input type="text" id="chpw-user" name="username" autocomplete="username" hidden>
+      <h2>パスワードを変える</h2>
+      <label class="auth-field">今のパスワード
+        <span class="pw-wrap"><input id="chpw-cur" type="password" autocomplete="current-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="chpw-cur" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <label class="auth-field">新しいパスワード
+        <span class="pw-wrap"><input id="chpw-new" type="password" autocomplete="new-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="chpw-new" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <label class="auth-field">もう一度
+        <span class="pw-wrap"><input id="chpw-again" type="password" autocomplete="new-password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="chpw-again" aria-label="パスワードを表示する" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button></span>
+      </label>
+      <ul class="rules" id="chpw-rules" aria-live="polite">
+        <li data-rule="len">6文字以上</li>
+        <li data-rule="alpha">英字（a〜z）が入っている</li>
+        <li data-rule="digit">数字（0〜9）が入っている</li>
+        <li data-rule="same">2回とも同じ</li>
+      </ul>
+      <div class="msg" id="chpw-msg" role="alert"></div>
+      <button class="big-btn orange" id="chpw-go" type="submit" disabled>パスワードを変える</button>
+    </form>
+    <div class="row-btns">
+      <button class="big-btn" id="logout" type="button">ログアウト</button>
+      <button class="big-btn yellow" id="settings-close" type="button">もどる</button>
     </div>
-    <p class="pin-help">合言葉は管理する人に聞いてください。この端末が覚えるので、入れるのは最初の1回だけです。</p>
+    <p class="auth-help">パスワードを変えると、ほかの端末はログインし直しになります。</p>
   </section>
 
   <section class="panel" id="panel-shoot" role="tabpanel" aria-labelledby="tab-shoot">
@@ -312,7 +380,7 @@
   var state = { dept: null, photos: [], sending: false, seq: 0 };
   var $ = function (id) { return document.getElementById(id); };
 
-  // ───── 合言葉と端末ID（端末が覚える。localStorage が使えなければ、このタブを閉じるまで） ─────
+  // ───── ログインのしるし（token）と端末ID（端末が覚える。パスワードは覚えない。localStorage が使えなければ、このタブを閉じるまで） ─────
   var memo = {};
   function remember(key, val) { memo[key] = val; try { localStorage.setItem(key, val); } catch (e) { /* タブを閉じるまでだけ */ } }
   function recall(key) { try { var v = localStorage.getItem(key); if (v !== null) return v; } catch (e) { /* 使えない */ } return memo.hasOwnProperty(key) ? memo[key] : null; }
@@ -327,13 +395,14 @@
     }
     return id;
   }
-  var PIN_WRONG = '合言葉が違います';
+  var LOGIN_FIRST = 'ログインしてください';
+  forget('yoshi.pin'); // pass1：前のしくみ（みんなで同じ4けた）の記録は消す
 
-  /** 合言葉が違う・止められている：覚えた合言葉を消して、合言葉の画面へ（pinOverride＝合言葉の画面から試しているときは何もしない） */
-  function onCallError(m, pinOverride) {
-    if (!pinOverride && (m.indexOf(PIN_WRONG) >= 0 || /受け付けません|止めています/.test(m))) {
-      forget('yoshi.pin');
-      showPin(m.indexOf(PIN_WRONG) >= 0 ? '合言葉が変わりました。新しい合言葉を入れてください' : m);
+  /** 「ログインしてください」が返った：覚えた token を消して、ログイン画面へ（tokenOverride＝ログイン中の画面から試しているときは何もしない）。撮った写真は消さない */
+  function onCallError(m, tokenOverride) {
+    if (!tokenOverride && m.indexOf(LOGIN_FIRST) >= 0) {
+      forget('yoshi.token');
+      showLogin('ログインが切れました。もう一度入ってください');
     }
   }
 
@@ -341,8 +410,8 @@
   // Content-Type は text/plain（ブラウザの事前確認を起こさない）。返事は {ok:true,data} か {ok:false,error}
   var API_URL = "https://script.google.com/macros/s/AKfycby6hdEafOwdQkd8hO-8XmUUmmrPp84zC8PfqcytTvrW5HagzYtegwoAfRL_lMwyYngBHw/exec";
   var NO_ANSWER = 'うまく受け取れませんでした。電波のよい所でもう一度お試しください';
-  function call(fn, arg, pinOverride) {
-    var body = JSON.stringify({ action: fn, auth: { pin: pinOverride || recall('yoshi.pin') || '', device: deviceId() }, args: arg || {} });
+  function call(fn, arg, tokenOverride) {
+    var body = JSON.stringify({ action: fn, auth: { token: tokenOverride || recall('yoshi.token') || '', device: deviceId() }, args: arg || {} });
     return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow', credentials: 'omit', cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error(NO_ANSWER);
@@ -353,7 +422,7 @@
         try { r = JSON.parse(text); } catch (e) { throw new Error(NO_ANSWER); }
         if (!r || r.ok !== true) {
           var m = String((r && r.error) || 'うまくいきませんでした。もう一度お試しください');
-          onCallError(m, pinOverride);
+          onCallError(m, tokenOverride);
           throw new Error(m);
         }
         return r.data;
@@ -951,66 +1020,137 @@
     $('sum-msg').textContent = 'CSVを保存しました（ダウンロードのフォルダ）';
   });
 
-  // ───── 合言葉の画面 ─────
-  var typed = '';
-  function drawDots() {
-    var box = $('pin-dots');
-    box.innerHTML = '';
-    for (var i = 0; i < 4; i++) {
-      var d = document.createElement('div');
-      d.className = 'pin-dot' + (i < typed.length ? ' on' : '');
-      d.textContent = i < typed.length ? '●' : '';
-      box.appendChild(d);
-    }
-    box.setAttribute('aria-label', typed.length + 'けた入れました');
-    $('pin-go').disabled = typed.length !== 4;
-  }
-  function showPin(message) {
-    typed = '';
-    drawDots();
-    $('pin-msg').textContent = message || '';
+  // ───── ログイン・パスワードの画面 ─────
+  var setToken = ''; // 仮パスワードで入ったときの短い token（自分のパスワードを決めるだけ。端末には覚えさせない）
+  var AUTH_PANELS = ['panel-login', 'panel-setpw', 'panel-settings'];
+  function showAuth(id) {
     document.body.classList.add('locked');
-    $('panel-pin').hidden = false;
+    AUTH_PANELS.forEach(function (p) { $(p).hidden = p !== id; });
+    window.scrollTo(0, 0);
   }
-  function hidePin() {
+  function hideAuth() {
     document.body.classList.remove('locked');
-    $('panel-pin').hidden = true;
+    AUTH_PANELS.forEach(function (p) { $(p).hidden = true; });
   }
-  function pressKey(k) {
-    if (k === 'back') typed = typed.slice(0, -1);
-    else if (/^\d$/.test(k) && typed.length < 4) typed += k;
-    $('pin-msg').textContent = '';
-    drawDots();
+  function showLogin(message) {
+    setToken = '';
+    $('login-pw').value = '';
+    $('login-id').value = recall('yoshi.name') || $('login-id').value;
+    $('login-msg').textContent = message || '';
+    $('login-go').disabled = false;
+    showAuth('panel-login');
   }
-  document.querySelectorAll('.key[data-key]').forEach(function (b) {
-    b.addEventListener('click', function () { pressKey(b.getAttribute('data-key')); });
+  // 目のマーク：パスワードの表示・非表示
+  document.querySelectorAll('.eye').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = $(b.getAttribute('data-for'));
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      b.setAttribute('aria-pressed', String(show));
+      b.setAttribute('aria-label', show ? 'パスワードをかくす' : 'パスワードを表示する');
+    });
   });
-  $('pin-back').addEventListener('click', function () { pressKey('back'); });
-  document.addEventListener('keydown', function (e) {
-    if ($('panel-pin').hidden) return;
-    if (/^\d$/.test(e.key)) pressKey(e.key);
-    else if (e.key === 'Backspace') pressKey('back');
-    else if (e.key === 'Enter' && typed.length === 4) submitPin();
-  });
-  function submitPin() {
-    var pin = typed;
-    $('pin-go').disabled = true;
-    $('pin-msg').textContent = '';
-    call('getAppConfig', {}, pin).then(function (c) {
-      remember('yoshi.pin', pin);
-      hidePin();
-      startApp(c);
-    }).catch(function (e) {
-      typed = '';
-      drawDots();
-      $('pin-msg').textContent = friendly(e);
+  /** 入れながら、きまりに合っているかを ✓ で見せる */
+  function checkRules(listId, pw, again) {
+    var ok = { len: pw.length >= 6, alpha: /[A-Za-z]/.test(pw), digit: /[0-9]/.test(pw), same: pw.length > 0 && pw === again };
+    $(listId).querySelectorAll('li').forEach(function (li) { li.classList.toggle('ok', !!ok[li.getAttribute('data-rule')]); });
+    return ok.len && ok.alpha && ok.digit && ok.same;
+  }
+  function signedIn(r) {
+    remember('yoshi.token', r.token);
+    if (r.name) remember('yoshi.name', r.name);
+    setToken = '';
+    hideAuth();
+    call('getAppConfig').then(startApp).catch(function (e) {
+      $('shoot-msg').className = 'msg ng';
+      $('shoot-msg').textContent = friendly(e);
     });
   }
-  $('pin-go').addEventListener('click', submitPin);
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = $('login-id').value.trim();
+    var pw = $('login-pw').value;
+    if (!id || !pw) { $('login-msg').textContent = '名前とパスワードを入れてください'; return; }
+    $('login-go').disabled = true;
+    $('login-msg').textContent = '';
+    call('login', { loginId: id, password: pw }, '-').then(function (r) {
+      $('login-go').disabled = false;
+      $('login-pw').value = '';
+      remember('yoshi.name', r.name || id);
+      if (r.mustChange) {
+        setToken = r.token;
+        $('setpw-user').value = r.name || id;
+        $('setpw-new').value = '';
+        $('setpw-again').value = '';
+        $('setpw-msg').textContent = '';
+        checkRules('setpw-rules', '', '');
+        $('setpw-go').disabled = true;
+        showAuth('panel-setpw');
+        return;
+      }
+      signedIn(r);
+    }).catch(function (err) {
+      $('login-go').disabled = false;
+      $('login-pw').value = '';
+      $('login-msg').textContent = friendly(err);
+    });
+  });
+  function onSetInput() { $('setpw-go').disabled = !checkRules('setpw-rules', $('setpw-new').value, $('setpw-again').value); $('setpw-msg').textContent = ''; }
+  $('setpw-new').addEventListener('input', onSetInput);
+  $('setpw-again').addEventListener('input', onSetInput);
+  $('setpw-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!checkRules('setpw-rules', $('setpw-new').value, $('setpw-again').value)) return;
+    $('setpw-go').disabled = true;
+    call('setPassword', { newPassword: $('setpw-new').value }, setToken || '-').then(signedIn).catch(function (err) {
+      var m = friendly(err);
+      if (m.indexOf(LOGIN_FIRST) >= 0) { showLogin('時間がたったので、もう一度仮パスワードで入ってください'); return; }
+      $('setpw-go').disabled = false;
+      $('setpw-msg').textContent = m;
+    });
+  });
+  // ⚙ 設定
+  $('gear').addEventListener('click', function () {
+    $('settings-name').textContent = (recall('yoshi.name') || '') + ' さん';
+    $('chpw-user').value = recall('yoshi.name') || '';
+    ['chpw-cur', 'chpw-new', 'chpw-again'].forEach(function (id) { $(id).value = ''; });
+    $('chpw-msg').className = 'msg';
+    $('chpw-msg').textContent = '';
+    checkRules('chpw-rules', '', '');
+    $('chpw-go').disabled = true;
+    showAuth('panel-settings');
+  });
+  $('settings-close').addEventListener('click', hideAuth);
+  function onChInput() { $('chpw-go').disabled = !$('chpw-cur').value || !checkRules('chpw-rules', $('chpw-new').value, $('chpw-again').value); }
+  ['chpw-cur', 'chpw-new', 'chpw-again'].forEach(function (id) { $(id).addEventListener('input', onChInput); });
+  $('chpw-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('chpw-go').disabled = true;
+    call('changePassword', { currentPassword: $('chpw-cur').value, newPassword: $('chpw-new').value }).then(function (r) {
+      remember('yoshi.token', r.token);
+      ['chpw-cur', 'chpw-new', 'chpw-again'].forEach(function (id) { $(id).value = ''; });
+      checkRules('chpw-rules', '', '');
+      $('chpw-msg').className = 'msg';
+      $('chpw-msg').textContent = 'パスワードを変えました';
+    }).catch(function (err) {
+      $('chpw-go').disabled = false;
+      $('chpw-msg').className = 'msg ng';
+      $('chpw-msg').textContent = friendly(err);
+    });
+  });
+  $('logout').addEventListener('click', function () {
+    var t = recall('yoshi.token');
+    forget('yoshi.token');
+    if (t) call('logout', {}, t).catch(function () { /* 電波がなくても、この端末からは消す */ });
+    $('gear').hidden = true;
+    showLogin('ログアウトしました');
+  });
 
   // ───── はじめ ─────
   function startApp(c) {
     appToday = c.today;
+    if (c.name) remember('yoshi.name', c.name);
+    $('gear').hidden = false;
     if (c.depts.indexOf(state.dept) < 0) state.dept = null;
     renderDepts(c.depts);
     $('today').textContent = c.today.replace(/^(\d+)-(\d+)-(\d+)$/, '$1年$2月$3日');
@@ -1018,8 +1158,8 @@
   }
   state.dept = recall('yoshi.dept');
   renderDepts(DEFAULT_DEPTS);
-  if (!recall('yoshi.pin')) {
-    showPin('');
+  if (!recall('yoshi.token')) {
+    showLogin('');
   } else {
     call('getAppConfig').then(startApp).catch(function (e) {
       if (DEFAULT_DEPTS.indexOf(state.dept) < 0) state.dept = null;
