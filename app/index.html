@@ -46,6 +46,11 @@
     border: var(--line); border-radius: 16px; box-shadow: var(--shadow); cursor: pointer;
   }
   .tab[aria-selected="true"] { background: var(--yellow); }
+  /* improve1：タブが4つ。「確かめる」には未確認の行の数のバッジ */
+  .tabs .tab { position: relative; font-size: 18px; padding: 0 2px; min-width: 0; white-space: nowrap; }
+  .tab-badge { position: absolute; top: -10px; right: -6px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px;
+    background: var(--red); color: var(--white); border: 2px solid var(--navy); font: 800 15px/24px system-ui, sans-serif; text-align: center; }
+  .tab-badge[hidden] { display: none; }
   .panel[hidden] { display: none; }
 
   /* 大きいボタン */
@@ -192,6 +197,37 @@
   .moved a { color: var(--navy); font-weight: 800; word-break: break-all; }
   .empty { font-family: var(--round); font-size: 20px; font-weight: 800; text-align: center; padding: 28px 12px; background: var(--white);
     border: var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  /* improve1：確かめる */
+  .photo-card { margin: 16px 0 24px; padding: 12px; background: var(--white); border: var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  .photo-head { font-family: var(--round); font-weight: 800; font-size: 18px; margin: 0 0 8px; }
+  .photo-box { position: relative; overflow: auto; max-height: 62vh; min-height: 160px; background: #F3EEE3; border: 2px solid var(--navy); border-radius: 12px;
+    touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+  .photo-box img { display: block; width: 100%; max-width: none; height: auto; user-select: none; -webkit-user-drag: none; }
+  .photo-box .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--gray); }
+  .zoom-bar { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; font-size: 15px; }
+  .zoom-bar button { width: 48px; height: 44px; font-size: 22px; font-weight: 800; color: var(--navy); background: var(--white); border: var(--line); border-radius: 12px; cursor: pointer; }
+  .row-card { margin-top: 14px; padding: 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--cream); }
+  .row-card.done { background: var(--green-bg); }
+  .row-card.out { background: #EEF0F3; opacity: .75; }
+  .row-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--round); font-weight: 800; }
+  .row-state { font-size: 15px; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--navy); background: var(--white); }
+  .row-card.done .row-state { background: var(--teal); color: var(--white); }
+  .row-note { font-size: 15px; margin: 6px 0 4px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .fields .wide { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 2px; font-size: 14px; font-weight: 700; }
+  .fld input, .fld select { width: 100%; min-height: 48px; padding: 6px 8px; font: inherit; font-size: 18px; color: var(--navy); background: var(--white);
+    border: 2px solid var(--navy); border-radius: 10px; }
+  .fld.warn input, .fld.warn select { border: 4px solid #E0A800; background: var(--yellow); box-shadow: 0 0 0 2px #FFF3C4; }
+  .fld.warn > span::after { content: "（確かめて）"; color: #9A5B00; }
+  .row-btns2 { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+  .row-btns2 .big-btn { min-height: 56px; font-size: 18px; }
+  .row-msg { min-height: 0; margin: 6px 0 0; font-weight: 700; }
+  .row-msg.ng { color: var(--red); }
+  .photo-done { font-family: var(--round); font-weight: 800; color: #1B7A6F; margin: 10px 0 0; }
+  .retry-box { margin-top: 16px; padding: 12px 14px; background: #FFE3DD; border: var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  .retry-box[hidden] { display: none; }
+  .retry-box p { margin: 0 0 10px; font-family: var(--round); font-weight: 800; font-size: 20px; }
   @media (min-width: 1000px) {
     body { max-width: 1120px; }
     .cards6 { grid-template-columns: repeat(3, 1fr); }
@@ -220,6 +256,11 @@
       <button class="big-btn orange" id="login-go" type="submit">ヨシ！</button>
     </form>
     <p class="auth-help" id="login-help">はじめての人は、自分の名前と、取扱説明書の仮パスワードで入ってください。<br>パスワードを忘れたら、管理する人に連絡してください。</p>
+  </section>
+
+  <!-- prod2：お試しを閉じたあと（closeTrial）。この一文だけを出す -->
+  <section class="panel auth-panel" id="panel-closed" aria-labelledby="closed-title" hidden>
+    <h2 id="closed-title">お試しは終わりました。新しいQRコードから入ってください</h2>
   </section>
 
   <!-- 仮パスワードで入ったあと：自分のパスワードを決める（決めないと先へ進めない） -->
@@ -300,12 +341,26 @@
     <p class="hint">送るとすぐAIが読みます（5枚で30秒ほど）。ドライブから入れた分は1分以内に読みます</p>
   </section>
 
+  <!-- 確かめる（improve1：共有なしで、アプリの中で黄色を確かめる） -->
+  <section class="panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+    <h2>黄色を確かめる</h2>
+    <p class="hint" style="margin-top:0">写真を見ながら、黄色の枠の欄を直して「直して確認済み」を押してください。同じ作業が2回読まれたときは「この行を外す」。</p>
+    <div class="msg" id="check-msg" role="status" aria-live="polite"></div>
+    <p class="empty" id="check-empty" hidden>確かめる行はありません。ヨシ！</p>
+    <div id="check-list"></div>
+  </section>
+
   <!-- 状況 -->
   <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
     <h2>いまの状況</h2>
     <div class="cards">
       <div class="card"><div class="label">まだ読んでいない</div><div><span class="num" id="pending">–</span><span class="unit">枚</span></div></div>
       <div class="card warn"><div class="label">黄色で未確認</div><div><span class="num" id="unconfirmed">–</span><span class="unit">行</span></div></div>
+    </div>
+    <div class="retry-box" id="retry-box" hidden>
+      <p>読めなかった写真 <span id="err-count">0</span>枚</p>
+      <button class="big-btn yellow" id="retry-errors" type="button">読み直す</button>
+      <div class="msg" id="retry-msg" role="status" aria-live="polite"></div>
     </div>
     <div class="stack" style="margin-top:16px">
       <button class="big-btn orange" id="readnow" type="button">今すぐ読む</button>
@@ -365,6 +420,7 @@
 
   <nav class="tabs" role="tablist" aria-label="画面の切り替え">
     <button class="tab" id="tab-shoot" role="tab" aria-selected="true" aria-controls="panel-shoot" type="button">撮る</button>
+    <button class="tab" id="tab-check" role="tab" aria-selected="false" aria-controls="panel-check" type="button">確かめる<span class="tab-badge" id="check-badge" hidden aria-label="未確認の行"></span></button>
     <button class="tab" id="tab-status" role="tab" aria-selected="false" aria-controls="panel-status" type="button">状況</button>
     <button class="tab" id="tab-summary" role="tab" aria-selected="false" aria-controls="panel-summary" type="button">まとめ</button>
   </nav>
@@ -400,6 +456,7 @@
 
   /** 「ログインしてください」が返った：覚えた token を消して、ログイン画面へ（tokenOverride＝ログイン中の画面から試しているときは何もしない）。撮った写真は消さない */
   function onCallError(m, tokenOverride) {
+    if (m.indexOf('お試しは終わりました') >= 0) { showAuth('panel-closed'); $('gear').hidden = true; return; }
     if (!tokenOverride && m.indexOf(LOGIN_FIRST) >= 0) {
       forget('yoshi.token');
       showLogin('ログインが切れました。もう一度入ってください');
@@ -441,14 +498,16 @@
 
   // ───── タブ ─────
   function showTab(name) {
-    ['shoot', 'status', 'summary'].forEach(function (t) {
+    ['shoot', 'check', 'status', 'summary'].forEach(function (t) {
       $('tab-' + t).setAttribute('aria-selected', String(t === name));
       $('panel-' + t).hidden = t !== name;
     });
+    if (name === 'check') loadCheck();
     if (name === 'status') loadStatus();
     if (name === 'summary') openSummary();
   }
   $('tab-shoot').addEventListener('click', function () { showTab('shoot'); });
+  $('tab-check').addEventListener('click', function () { showTab('check'); });
   $('tab-status').addEventListener('click', function () { showTab('status'); });
   $('tab-summary').addEventListener('click', function () { showTab('summary'); });
 
@@ -698,6 +757,9 @@
     return call('getStatus').then(function (s) {
       $('pending').textContent = s.pending;
       $('unconfirmed').textContent = s.unconfirmed;
+      setBadge(s.unconfirmed);
+      $('err-count').textContent = s.errors || 0;
+      $('retry-box').hidden = !(s.errors > 0); // エラーの写真があるときだけ
       if (s.sheetUrl) $('sheet-link').href = s.sheetUrl;
       var ul = $('log');
       ul.innerHTML = '';
@@ -750,6 +812,203 @@
       msg.textContent = friendly(e);
     }).then(function () { btn.disabled = false; });
   });
+
+  // ───── 読み直す（improve1：エラーフォルダの写真をもう一度読む。1日の上限には入れない） ─────
+  $('retry-errors').addEventListener('click', function () {
+    var btn = $('retry-errors');
+    var msg = $('retry-msg');
+    btn.disabled = true;
+    msg.className = 'msg';
+    msg.textContent = 'AIが読み直しています（1枚20秒ほど）';
+    call('retryErrors').then(function (r) {
+      msg.textContent = '読み直しました：読めた ' + r.ok + '枚（' + r.rows + '行' + (r.yellow ? '、黄色' + r.yellow + '行' : '') + '）' +
+        (r.skip ? '・読み済み ' + r.skip + '枚' : '') + (r.left ? '・まだ読めない ' + r.left + '枚' : '');
+      if (r.ok) yoshi();
+      return loadStatus().then(function () { if (r.left) $('retry-box').hidden = false; });
+    }).catch(function (e) {
+      msg.className = 'msg ng';
+      msg.textContent = friendly(e);
+    }).then(function () { btn.disabled = false; });
+  });
+
+  // ───── 確かめる（improve1） ─────
+  var CHECK_FIELDS = [
+    { k: '日付', type: 'date' }, { k: '部署', type: 'dept' }, { k: '製番' }, { k: '機械' }, { k: '品名・工程', wide: true }, { k: '機械名' },
+    { k: '段取(分)', num: true }, { k: '加工(分)', num: true }, { k: '本数', num: true }, { k: 'サイクル(秒)', num: true }, { k: '不良数', num: true }, { k: 'メモ', wide: true }
+  ];
+  var checkState = { left: 0 };
+  function setBadge(n) {
+    var b = $('check-badge');
+    n = Number(n) || 0;
+    b.textContent = n > 99 ? '99+' : String(n);
+    b.hidden = n <= 0;
+    b.setAttribute('aria-label', '未確認の行 ' + n + '行');
+  }
+  function loadCheck() {
+    var msg = $('check-msg');
+    msg.className = 'msg';
+    msg.textContent = '読み込んでいます…';
+    return call('getCheckList').then(function (d) {
+      msg.textContent = d.total ? '未確認 ' + d.total + '行（写真 ' + d.photos.length + '枚' + (d.more ? '・ほかに ' + d.more + '枚' : '') + '）' : '';
+      checkState.left = d.total;
+      setBadge(d.total);
+      renderCheck(d);
+    }).catch(function (e) {
+      msg.className = 'msg ng';
+      msg.textContent = friendly(e);
+    });
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function renderCheck(d) {
+    var box = $('check-list');
+    box.innerHTML = '';
+    $('check-empty').hidden = d.photos.length > 0;
+    var queue = [];
+    d.photos.forEach(function (ph) {
+      var card = el('article', 'photo-card');
+      card.setAttribute('data-file', ph.fileId);
+      card.appendChild(el('p', 'photo-head', (ph.date ? jpDate(ph.date) + '・' : '') + (ph.dept || '') + '・' + ph.rows.length + '行'));
+      var pbox = el('div', 'photo-box');
+      var loading = el('div', 'loading', '写真を読み込んでいます…');
+      var img = el('img');
+      img.alt = '元の日報の写真';
+      img.hidden = true;
+      pbox.appendChild(img); pbox.appendChild(loading);
+      card.appendChild(pbox);
+      var bar = el('div', 'zoom-bar');
+      var minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', '写真を小さく');
+      var plus = el('button', '', '＋'); plus.type = 'button'; plus.setAttribute('aria-label', '写真を大きく');
+      bar.appendChild(minus); bar.appendChild(plus); bar.appendChild(el('span', '', '指でつまんで拡大できます'));
+      card.appendChild(bar);
+      pinchable(pbox, img, plus, minus);
+      queue.push({ fileId: ph.fileId, img: img, loading: loading });
+      var rowCards = [];
+      ph.rows.forEach(function (r, i) {
+        var rc = renderRow(ph, r, i);
+        rowCards.push(rc);
+        card.appendChild(rc.el);
+      });
+      var all = el('button', 'big-btn orange', 'この写真の行をすべて確認済み');
+      all.type = 'button';
+      all.style.marginTop = '14px';
+      all.className += ' confirm-photo';
+      var done = el('p', 'photo-done', '');
+      all.addEventListener('click', function () {
+        var open = rowCards.filter(function (x) { return !x.closed; });
+        if (!open.length) return;
+        all.disabled = true;
+        var rows = open.map(function (x) { return { row: x.row, values: x.values() }; });
+        call('confirmPhoto', { fileId: ph.fileId, rows: rows }).then(function () {
+          open.forEach(function (x) { x.markDone('確認済み'); });
+          done.textContent = 'この写真はヨシ！';
+          yoshi();
+        }).catch(function (e) {
+          done.className = 'photo-done row-msg ng';
+          done.textContent = friendly(e);
+          all.disabled = false;
+        });
+      });
+      card.appendChild(all);
+      card.appendChild(done);
+      box.appendChild(card);
+    });
+    // 写真は1枚ずつ順に取りにいく（token で守られた getPhoto。写真のURLや共有は使わない）
+    (function next(i) {
+      if (i >= queue.length) return;
+      var q = queue[i];
+      call('getPhoto', { fileId: q.fileId }).then(function (p) {
+        q.img.src = 'data:' + p.mime + ';base64,' + p.base64;
+        q.img.hidden = false;
+        q.loading.remove();
+      }).catch(function (e) { q.loading.textContent = '写真を開けませんでした：' + friendly(e); })
+        .then(function () { next(i + 1); });
+    })(0);
+  }
+  function renderRow(ph, r, i) {
+    var rc = el('div', 'row-card');
+    rc.setAttribute('data-row', r.row);
+    var title = el('div', 'row-title');
+    title.appendChild(el('span', '', (i + 1) + '行目'));
+    var stateEl = el('span', 'row-state', r.yellow.length ? '黄色 ' + r.yellow.length + 'か所' : '未確認');
+    title.appendChild(stateEl);
+    rc.appendChild(title);
+    if (r.note) rc.appendChild(el('p', 'row-note', r.note));
+    var grid = el('div', 'fields');
+    var inputs = {};
+    CHECK_FIELDS.forEach(function (f) {
+      var lab = el('label', 'fld' + (f.wide ? ' wide' : '') + (r.yellow.indexOf(f.k) >= 0 ? ' warn' : ''));
+      lab.appendChild(el('span', '', f.k));
+      var inp;
+      if (f.type === 'dept') {
+        inp = document.createElement('select');
+        (DEFAULT_DEPTS.indexOf(r.values[f.k]) < 0 ? [''].concat(DEFAULT_DEPTS) : DEFAULT_DEPTS).forEach(function (d) { var o = el('option', '', d || '（選ぶ）'); o.value = d; inp.appendChild(o); });
+        inp.value = r.values[f.k] || '';
+      } else {
+        inp = document.createElement('input');
+        inp.type = f.type === 'date' ? 'date' : 'text';
+        if (f.num) inp.inputMode = 'decimal';
+        inp.value = r.values[f.k] === null || r.values[f.k] === undefined ? '' : String(r.values[f.k]);
+        inp.autocomplete = 'off';
+      }
+      inp.setAttribute('data-field', f.k);
+      inputs[f.k] = inp;
+      lab.appendChild(inp);
+      grid.appendChild(lab);
+    });
+    rc.appendChild(grid);
+    var btns = el('div', 'row-btns2');
+    var save = el('button', 'big-btn teal save-row', '直して確認済み'); save.type = 'button';
+    var out = el('button', 'big-btn exclude-row', 'この行を外す'); out.type = 'button';
+    btns.appendChild(save); btns.appendChild(out);
+    rc.appendChild(btns);
+    var msg = el('p', 'row-msg', '');
+    rc.appendChild(msg);
+    var api = {
+      el: rc, row: r.row, closed: false,
+      values: function () {
+        var v = {};
+        Object.keys(inputs).forEach(function (k) { if (k !== '部署' || inputs[k].value) v[k] = inputs[k].value.trim(); });
+        return v;
+      },
+      markDone: function (label, isOut) {
+        api.closed = true;
+        rc.classList.add(isOut ? 'out' : 'done');
+        stateEl.textContent = (isOut ? '' : '✓ ') + label;
+        Object.keys(inputs).forEach(function (k) { inputs[k].disabled = true; });
+        save.disabled = true; out.disabled = true;
+        msg.className = 'row-msg'; msg.textContent = '';
+        checkState.left = Math.max(0, checkState.left - 1);
+        setBadge(checkState.left);
+      }
+    };
+    save.addEventListener('click', function () {
+      save.disabled = true;
+      call('saveCheckRow', { fileId: ph.fileId, row: r.row, values: api.values() }).then(function () { api.markDone('確認済み'); })
+        .catch(function (e) { msg.className = 'row-msg ng'; msg.textContent = friendly(e); save.disabled = false; });
+    });
+    out.addEventListener('click', function () {
+      out.disabled = true;
+      call('excludeRow', { fileId: ph.fileId, row: r.row }).then(function () { api.markDone('外しました（まとめ・標準時間に入れません）', true); })
+        .catch(function (e) { msg.className = 'row-msg ng'; msg.textContent = friendly(e); out.disabled = false; });
+    });
+    return api;
+  }
+  /** 指でつまんで拡大（2本指）。＋・−のボタンでも */
+  function pinchable(box, img, plus, minus) {
+    var scale = 1, pts = {}, start = null;
+    function apply(s) { scale = Math.max(1, Math.min(4, s)); img.style.width = (scale * 100) + '%'; }
+    function dist() { var p = Object.keys(pts).map(function (k) { return pts[k]; }); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; }
+    box.addEventListener('pointerdown', function (e) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; if (Object.keys(pts).length === 2) start = { d: dist(), s: scale }; });
+    box.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (start && Object.keys(pts).length === 2) { e.preventDefault(); apply(start.s * dist() / start.d); }
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { box.addEventListener(t, function (e) { delete pts[e.pointerId]; if (Object.keys(pts).length < 2) start = null; }); });
+    box.addEventListener('dblclick', function () { apply(scale > 1 ? 1 : 2.5); });
+    plus.addEventListener('click', function () { apply(scale + 0.5); });
+    minus.addEventListener('click', function () { apply(scale - 0.5); });
+  }
 
   // ───── まとめ ─────
   var appToday = null; // サーバーの今日（日本時間）。取れなければ端末の日付
@@ -915,10 +1174,9 @@
 
     var tb = $('sum-items').querySelector('tbody');
     tb.innerHTML = d.items.length ? d.items.map(function (x) {
-      var need = Math.max(0, 5 - x.cycles);
       return '<tr><td>' + esc(x.item) + '</td><td>' + x.count + '</td><td>' + (x.median === null ? '—' : x.median) + '</td><td>' +
         (x.min === null ? '—' : x.min) + '</td><td>' + (x.max === null ? '—' : x.max) + '</td><td>' +
-        (x.standardOk ? '<span class="ok-mark">★ 標準時間OK</span>' : 'あと' + need + '件') + '</td></tr>';
+        (x.standardOk ? '<span class="ok-mark">★ 標準時間OK</span>' : '参考（' + x.cycles + '件）') + '</td></tr>';
     }).join('') : '<tr><td colspan="6">製番のある行がありません</td></tr>';
   }
 
@@ -1003,7 +1261,7 @@
     L.push([]);
     L.push(['品目別']);
     L.push(['製番', '件数', 'サイクル中央値(秒)', '最小', '最大', '標準時間']);
-    d.items.forEach(function (x) { L.push([x.item, x.count, x.median, x.min, x.max, x.standardOk ? '標準時間OK' : 'データ不足']); });
+    d.items.forEach(function (x) { L.push([x.item, x.count, x.median, x.min, x.max, x.standardOk ? '標準時間OK' : '参考']); });
     L.push([]);
     L.push(['部署別']);
     L.push(['部署', '作業数', '段取(分)', '加工(分)', '本数', '不良数', '不良率']);
@@ -1022,7 +1280,7 @@
 
   // ───── ログイン・パスワードの画面 ─────
   var setToken = ''; // 仮パスワードで入ったときの短い token（自分のパスワードを決めるだけ。端末には覚えさせない）
-  var AUTH_PANELS = ['panel-login', 'panel-setpw', 'panel-settings'];
+  var AUTH_PANELS = ['panel-login', 'panel-setpw', 'panel-settings', 'panel-closed'];
   function showAuth(id) {
     document.body.classList.add('locked');
     AUTH_PANELS.forEach(function (p) { $(p).hidden = p !== id; });
@@ -1155,6 +1413,8 @@
     renderDepts(c.depts);
     $('today').textContent = c.today.replace(/^(\d+)-(\d+)-(\d+)$/, '$1年$2月$3日');
     updateSend();
+    // improve1：「確かめる」のバッジ（未確認の行の数）
+    call('getStatus').then(function (s) { setBadge(s.unconfirmed); }).catch(function () { /* バッジだけなので出さない */ });
   }
   state.dept = recall('yoshi.dept');
   renderDepts(DEFAULT_DEPTS);

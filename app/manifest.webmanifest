@@ -1,6 +1,7 @@
 {
   "name": "日報ヨシ！",
   "short_name": "日報ヨシ！",
+  "id": "/hayama-yoshi-app/app/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
