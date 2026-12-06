@@ -225,6 +225,13 @@
   .row-msg { min-height: 0; margin: 6px 0 0; font-weight: 700; }
   .row-msg.ng { color: var(--red); }
   .photo-done { font-family: var(--round); font-weight: 800; color: #1B7A6F; margin: 10px 0 0; }
+  /* improve2：次の黄色へ・マスターの候補・工程の「その他」・小さな注意書き */
+  .next-yellow { position: sticky; bottom: 92px; z-index: 5; margin-top: 10px; min-height: 52px; font-size: 18px; box-shadow: 0 4px 0 var(--navy); }
+  .cand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 14px; font-weight: 700; }
+  .cand button { min-height: 40px; padding: 4px 10px; font: inherit; font-size: 15px; color: var(--navy); background: var(--white); border: var(--line); border-radius: 10px; cursor: pointer; }
+  .fld .other-in { margin-top: 4px; }
+  .fld.focus-ring input, .fld.focus-ring select { outline: 4px solid var(--teal); outline-offset: 1px; }
+  .small-note { font-size: 14px; opacity: .8; margin: 6px 0 0; }
   .retry-box { margin-top: 16px; padding: 12px 14px; background: #FFE3DD; border: var(--line); border-radius: 18px; box-shadow: var(--shadow); }
   .retry-box[hidden] { display: none; }
   .retry-box p { margin: 0 0 10px; font-family: var(--round); font-weight: 800; font-size: 20px; }
@@ -336,6 +343,7 @@
     <div class="msg" id="shoot-msg" role="status" aria-live="polite"></div>
     <div class="read-result" id="read-result" hidden>
       <p class="read-summary" id="read-summary"></p>
+      <p class="small-note" id="read-note">黄色でない行も、ときどき写真と見比べてください</p>
       <button class="big-btn yellow" id="goto-status" type="button">状況を見る</button>
     </div>
     <p class="hint">送るとすぐAIが読みます（5枚で30秒ほど）。ドライブから入れた分は1分以内に読みます</p>
@@ -369,6 +377,7 @@
     </div>
     <h2>最新の結果（10件）</h2>
     <ul class="log" id="log"></ul>
+    <p class="small-note" id="status-note">黄色でない行も、ときどき写真と見比べてください</p>
   </section>
 
   <!-- まとめ -->
@@ -732,7 +741,7 @@
       }
       msg.className = 'msg';
       msg.textContent = '読み終わりました（' + Math.round((Date.now() - t0) / 1000) + '秒）';
-      $('read-summary').textContent = r.ok + '枚・' + r.rows + '行' + (r.yellow ? '、黄色' + r.yellow + '行' : '') +
+      $('read-summary').textContent = '読めました（黄色' + (r.yellow || 0) + '行）：' + r.ok + '枚・' + r.rows + '行' +
         (r.ng ? '（読めなかった写真 ' + r.ng + '枚）' : '') + (r.skip ? '（同じ写真 ' + r.skip + '枚）' : '');
       box.hidden = false;
     }).catch(function (e) {
@@ -773,7 +782,7 @@
         li.className = r.tone;
         var top = document.createElement('div'); top.className = 'top';
         var pill = document.createElement('span'); pill.className = 'pill';
-        pill.textContent = (r.tone === 'ok' ? '✓ ' : r.tone === 'ng' ? '✕ ' : '– ') + r.status;
+        pill.textContent = (r.tone === 'ok' ? '✓ ' : r.tone === 'ng' ? '✕ ' : '– ') + (r.label || r.status);
         var at = document.createElement('span'); at.className = 'at'; at.textContent = r.at;
         top.appendChild(pill); top.appendChild(at);
         var file = document.createElement('div'); file.className = 'file'; file.textContent = r.file;
@@ -804,7 +813,7 @@
         msg.className = 'msg ng';
         msg.textContent = 'AIが使えないため止めています（' + r.apiStop + '）。写真はそのまま残っています';
       } else {
-        msg.textContent = '読みました：OK ' + r.ok + '枚（' + (r.rows || 0) + '行' + (r.yellow ? '、黄色' + r.yellow + '行' : '') + '）・エラー ' + r.ng + '枚・スキップ ' + r.skip + '枚';
+        msg.textContent = '読めました（黄色' + (r.yellow || 0) + '行）：' + r.ok + '枚・' + (r.rows || 0) + '行・エラー ' + r.ng + '枚・スキップ ' + r.skip + '枚';
       }
       return loadStatus();
     }).catch(function (e) {
@@ -832,11 +841,14 @@
   });
 
   // ───── 確かめる（improve1） ─────
+  // improve2：日報の並び（製番→品名→工程→機械→段取→加工→本数→サイクル→同時本数→不良数）。数字の欄はスマホで数字のキーボード
   var CHECK_FIELDS = [
-    { k: '日付', type: 'date' }, { k: '部署', type: 'dept' }, { k: '製番' }, { k: '機械' }, { k: '品名・工程', wide: true }, { k: '機械名' },
-    { k: '段取(分)', num: true }, { k: '加工(分)', num: true }, { k: '本数', num: true }, { k: 'サイクル(秒)', num: true }, { k: '不良数', num: true }, { k: 'メモ', wide: true }
+    { k: '日付', type: 'date' }, { k: '部署', type: 'dept' }, { k: '製番' }, { k: '品名', wide: true }, { k: '工程', type: 'proc', wide: true },
+    { k: '機械' }, { k: '機械名' },
+    { k: '段取(分)', num: 'numeric' }, { k: '加工(分)', num: 'numeric' }, { k: '本数', num: 'numeric' }, { k: 'サイクル(秒)', num: 'decimal' },
+    { k: '同時本数', num: 'numeric' }, { k: '不良数', num: 'numeric' }, { k: 'メモ', wide: true }
   ];
-  var checkState = { left: 0 };
+  var checkState = { left: 0, processes: {} };
   function setBadge(n) {
     var b = $('check-badge');
     n = Number(n) || 0;
@@ -851,6 +863,7 @@
     return call('getCheckList').then(function (d) {
       msg.textContent = d.total ? '未確認 ' + d.total + '行（写真 ' + d.photos.length + '枚' + (d.more ? '・ほかに ' + d.more + '枚' : '') + '）' : '';
       checkState.left = d.total;
+      checkState.processes = d.processes || {};
       setBadge(d.total);
       renderCheck(d);
     }).catch(function (e) {
@@ -881,13 +894,40 @@
       bar.appendChild(minus); bar.appendChild(plus); bar.appendChild(el('span', '', '指でつまんで拡大できます'));
       card.appendChild(bar);
       pinchable(pbox, img, plus, minus);
-      queue.push({ fileId: ph.fileId, img: img, loading: loading });
+      // improve2：写真を開いてから、すべて確認済みにするまでの秒（写真ごと。だれかは送らない）
+      var timer = { start: null, sent: false };
+      queue.push({ fileId: ph.fileId, img: img, loading: loading, timer: timer });
       var rowCards = [];
+      var photoDone = function () {
+        if (timer.sent || rowCards.some(function (x) { return !x.closed; })) return;
+        timer.sent = true;
+        if (timer.start === null) return;
+        var sec = Math.max(1, Math.round((Date.now() - timer.start) / 1000));
+        call('logCheckTime', { fileId: ph.fileId, seconds: sec }).catch(function () { /* 時間の記録が失敗しても、確認はできている */ });
+      };
       ph.rows.forEach(function (r, i) {
-        var rc = renderRow(ph, r, i);
+        var rc = renderRow(ph, r, i, photoDone);
         rowCards.push(rc);
         card.appendChild(rc.el);
       });
+      // improve2：次の黄色へ（同じ写真の中で、次の黄色の欄へ移る）
+      var nextBtn = el('button', 'big-btn yellow next-yellow', '次の黄色へ');
+      nextBtn.type = 'button';
+      // ボタンを押すとフォーカスはボタンに移るので、最後に移った欄を覚えておく（欄を自分で触ったら、そこから次へ）
+      var lastField = null;
+      card.addEventListener('focusin', function (e) { if (e.target && e.target.closest && e.target.closest('.fld.warn')) lastField = e.target; });
+      nextBtn.addEventListener('click', function () {
+        var list = Array.prototype.slice.call(card.querySelectorAll('.row-card:not(.done):not(.out) .fld.warn [data-field]'));
+        if (!list.length) { nextBtn.textContent = '黄色はもうありません'; return; }
+        var cur = list.indexOf(lastField);
+        var target = list[(cur + 1) % list.length];
+        lastField = target;
+        card.querySelectorAll('.focus-ring').forEach(function (x) { x.classList.remove('focus-ring'); });
+        target.parentNode.classList.add('focus-ring');
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+      });
+      if (ph.rows.some(function (r) { return r.yellow && r.yellow.length; })) card.appendChild(nextBtn);
       var all = el('button', 'big-btn orange', 'この写真の行をすべて確認済み');
       all.type = 'button';
       all.style.marginTop = '14px';
@@ -920,11 +960,12 @@
         q.img.src = 'data:' + p.mime + ';base64,' + p.base64;
         q.img.hidden = false;
         q.loading.remove();
+        if (q.timer && q.timer.start === null) q.timer.start = Date.now();
       }).catch(function (e) { q.loading.textContent = '写真を開けませんでした：' + friendly(e); })
         .then(function () { next(i + 1); });
     })(0);
   }
-  function renderRow(ph, r, i) {
+  function renderRow(ph, r, i, onClosed) {
     var rc = el('div', 'row-card');
     rc.setAttribute('data-row', r.row);
     var title = el('div', 'row-title');
@@ -939,20 +980,51 @@
       var lab = el('label', 'fld' + (f.wide ? ' wide' : '') + (r.yellow.indexOf(f.k) >= 0 ? ' warn' : ''));
       lab.appendChild(el('span', '', f.k));
       var inp;
+      var extra = null;
       if (f.type === 'dept') {
         inp = document.createElement('select');
         (DEFAULT_DEPTS.indexOf(r.values[f.k]) < 0 ? [''].concat(DEFAULT_DEPTS) : DEFAULT_DEPTS).forEach(function (d) { var o = el('option', '', d || '（選ぶ）'); o.value = d; inp.appendChild(o); });
         inp.value = r.values[f.k] || '';
+      } else if (f.type === 'proc') {
+        // improve2：工程は工程リストから選ぶ。「その他」は書いてある言葉を入れる
+        var names = (checkState.processes[r.values['部署']] || checkState.processes[ph.dept] || []).slice();
+        if (names.indexOf('その他') < 0) names.push('その他');
+        var curv = String(r.values[f.k] || '');
+        var isOther = curv !== '' && names.indexOf(curv) < 0;
+        var sel = document.createElement('select');
+        [''].concat(names).forEach(function (n) { var o = el('option', '', n || '（選ぶ）'); o.value = n; sel.appendChild(o); });
+        sel.value = isOther ? 'その他' : curv;
+        var other = document.createElement('input');
+        other.type = 'text'; other.className = 'other-in'; other.autocomplete = 'off';
+        other.placeholder = 'その他：書いてある言葉';
+        other.setAttribute('aria-label', '工程（その他）');
+        other.value = isOther ? curv.replace(/^その他[:：]?/, '') : '';
+        other.hidden = sel.value !== 'その他';
+        sel.addEventListener('change', function () { other.hidden = sel.value !== 'その他'; if (!other.hidden) other.focus(); });
+        inp = sel;
+        extra = other;
+        inp.procValue = function () { return sel.value === 'その他' && other.value.trim() ? 'その他：' + other.value.trim() : sel.value; };
       } else {
         inp = document.createElement('input');
         inp.type = f.type === 'date' ? 'date' : 'text';
-        if (f.num) inp.inputMode = 'decimal';
+        if (f.num) { inp.inputMode = f.num; inp.setAttribute('inputmode', f.num); inp.pattern = f.num === 'numeric' ? '[0-9]*' : '[0-9.]*'; }
         inp.value = r.values[f.k] === null || r.values[f.k] === undefined ? '' : String(r.values[f.k]);
         inp.autocomplete = 'off';
       }
       inp.setAttribute('data-field', f.k);
       inputs[f.k] = inp;
       lab.appendChild(inp);
+      if (extra) { lab.appendChild(extra); inputs['工程(その他)'] = extra; }
+      // improve2：品名マスターの候補（ボタン1つでマスターの品名にする）
+      if (f.k === '品名' && r.master) {
+        var cand = el('div', 'cand');
+        cand.appendChild(el('span', '', '候補：'));
+        var cb = el('button', 'use-master', r.master); cb.type = 'button';
+        cb.setAttribute('aria-label', '品名をマスターの「' + r.master + '」にする');
+        cb.addEventListener('click', function (e) { e.preventDefault(); inputs['品名'].value = r.master; cand.hidden = true; });
+        cand.appendChild(cb);
+        lab.appendChild(cand);
+      }
       grid.appendChild(lab);
     });
     rc.appendChild(grid);
@@ -967,7 +1039,11 @@
       el: rc, row: r.row, closed: false,
       values: function () {
         var v = {};
-        Object.keys(inputs).forEach(function (k) { if (k !== '部署' || inputs[k].value) v[k] = inputs[k].value.trim(); });
+        Object.keys(inputs).forEach(function (k) {
+          if (k === '工程(その他)') return;
+          if (k === '工程') { v[k] = inputs[k].procValue(); return; }
+          if (k !== '部署' || inputs[k].value) v[k] = inputs[k].value.trim();
+        });
         return v;
       },
       markDone: function (label, isOut) {
@@ -979,6 +1055,7 @@
         msg.className = 'row-msg'; msg.textContent = '';
         checkState.left = Math.max(0, checkState.left - 1);
         setBadge(checkState.left);
+        if (onClosed) onClosed();
       }
     };
     save.addEventListener('click', function () {
